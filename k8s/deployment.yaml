@@ -1,0 +1,67 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: orchestration-platform
+  labels:
+    app: orchestration-platform
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: orchestration-platform
+  template:
+    metadata:
+      labels:
+        app: orchestration-platform
+    spec:
+      containers:
+      - name: orchestration-platform
+        image: orchestration-platform:latest
+        ports:
+        - containerPort: 3000
+        env:
+        - name: PORT
+          value: "3000"
+        - name: MONGO_URI
+          valueFrom:
+            secretKeyRef:
+              name: app-secrets
+              key: MONGO_URI
+        - name: JWT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: app-secrets
+              key: JWT_SECRET
+        - name: GEMINI_API_KEY
+          valueFrom:
+            secretKeyRef:
+              name: app-secrets
+              key: GEMINI_API_KEY
+        resources:
+          limits:
+            memory: "512Mi"
+            cpu: "500m"
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: 3000
+          initialDelaySeconds: 5
+          periodSeconds: 10
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 3000
+          initialDelaySeconds: 15
+          periodSeconds: 20
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: orchestration-platform-svc
+spec:
+  type: ClusterIP
+  selector:
+    app: orchestration-platform
+  ports:
+  - port: 80
+    targetPort: 3000

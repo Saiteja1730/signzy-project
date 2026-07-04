@@ -1,0 +1,35 @@
+{
+  "name": "verify-pan",
+  "endpoint": "/verify-pan",
+  "method": "POST",
+  "version": "v1",
+  "isActive": true,
+  "validation": {
+    "pan": { "type": "string", "required": true, "pattern": "^[A-Z]{5}[0-9]{4}[A-Z]$" },
+    "name": { "type": "string", "required": true }
+  },
+  "steps": [
+    {
+      "name": "callVendorA",
+      "type": "API_CALL",
+      "vendor": "VendorA",
+      "path": "/pan/verify",
+      "method": "POST",
+      "requestMapping": {
+        "pan_number": "{{request.body.pan}}",
+        "full_name": "{{request.body.name}}"
+      },
+      "responseMapping": {
+        "isValid": "{{response.body.status}}",
+        "vendorRefId": "{{response.body.ref_id}}"
+      },
+      "retry": { "maxAttempts": 3, "backoffMs": 500 },
+      "onError": "FAIL"
+    }
+  ],
+  "response": {
+    "success": "{{steps.callVendorA.isValid}}",
+    "panValid": "{{steps.callVendorA.isValid}}",
+    "referenceId": "{{steps.callVendorA.vendorRefId}}"
+  }
+}

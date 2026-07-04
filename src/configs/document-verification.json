@@ -1,0 +1,60 @@
+{
+  "name": "document-verification",
+  "endpoint": "/verify-document",
+  "method": "POST",
+  "version": "v1",
+  "isActive": true,
+  "validation": {
+    "documentBase64": { "type": "string", "required": true },
+    "selfieBase64": { "type": "string", "required": true }
+  },
+  "steps": [
+    {
+      "name": "runOcr",
+      "type": "API_CALL",
+      "vendor": "OcrVendor",
+      "path": "/ocr/extract",
+      "method": "POST",
+      "requestMapping": { "document": "{{request.body.documentBase64}}" },
+      "responseMapping": {
+        "extractedName": "{{response.body.name}}",
+        "extractedDocNumber": "{{response.body.doc_number}}"
+      },
+      "onError": "FAIL"
+    },
+    {
+      "name": "runFraudCheck",
+      "type": "API_CALL",
+      "vendor": "FraudVendor",
+      "path": "/fraud/check",
+      "method": "POST",
+      "requestMapping": { "doc_number": "{{steps.runOcr.extractedDocNumber}}" },
+      "responseMapping": { "fraudScore": "{{response.body.score}}", "isFraud": "{{response.body.flagged}}" },
+      "onError": "FAIL"
+    },
+    {
+      "name": "runFaceMatch",
+      "type": "API_CALL",
+      "vendor": "FaceMatchVendor",
+      "path": "/face/match",
+      "method": "POST",
+      "requestMapping": {
+        "document": "{{request.body.documentBase64}}",
+        "selfie": "{{request.body.selfieBase64}}"
+      },
+      "responseMapping": { "matchScore": "{{response.body.match_score}}" },
+      "onError": "CONTINUE"
+    },
+    {
+      "name": "aggregateResult",
+      "type": "MERGE",
+      "sources": ["runOcr", "runFraudCheck", "runFaceMatch"]
+    }
+  ],
+  "response": {
+    "success": true,
+    "name": "{{steps.aggregateResult.extractedName}}",
+    "fraudScore": "{{steps.aggregateResult.fraudScore}}",
+    "faceMatchScore": "{{steps.aggregateResult.matchScore}}"
+  }
+}

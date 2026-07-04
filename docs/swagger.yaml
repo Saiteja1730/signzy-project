@@ -1,0 +1,191 @@
+openapi: 3.0.3
+info:
+  title: Low-Code API Orchestration Platform
+  version: "1.0.0"
+  description: >
+    Configuration-driven API orchestration platform. Client-facing endpoints
+    (e.g. /verify-pan) are NOT defined here as static paths -- they are
+    resolved dynamically at runtime from WorkflowConfig documents in MongoDB.
+    The examples below reflect the sample configs shipped in src/configs/.
+servers:
+  - url: http://localhost:3000
+paths:
+  /health:
+    get:
+      summary: Liveness check
+      responses:
+        "200":
+          description: OK
+  /metrics:
+    get:
+      summary: Basic in-memory request metrics
+      responses:
+        "200":
+          description: OK
+  /auth/login:
+    post:
+      summary: Obtain a JWT for admin endpoints
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                username: { type: string }
+                password: { type: string }
+      responses:
+        "200":
+          description: Token issued
+        "401":
+          description: Invalid credentials
+  /admin/workflows:
+    get:
+      summary: List all workflow configs
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: OK }
+    post:
+      summary: Create a new workflow config (this is how a new client-facing API is "defined")
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WorkflowConfig"
+      responses:
+        "201": { description: Created }
+  /admin/workflows/{id}:
+    get:
+      summary: Get a workflow config by id
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: OK }
+    put:
+      summary: Update a workflow config
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: OK }
+    delete:
+      summary: Delete a workflow config
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        "204": { description: Deleted }
+  /admin/vendors:
+    get:
+      summary: List all vendor configs
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: OK }
+    post:
+      summary: Register a new vendor
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VendorConfig"
+      responses:
+        "201": { description: Created }
+  /verify-pan:
+    post:
+      summary: "Example dynamic endpoint (Example workflow 1) - resolved from src/configs/verify-pan.json"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                pan: { type: string, example: "ABCDE1234F" }
+                name: { type: string, example: "Jane Doe" }
+      responses:
+        "200":
+          description: Standardized response envelope
+          content:
+            application/json:
+              example:
+                success: true
+                requestId: "a1b2c3"
+                data:
+                  success: true
+                  panValid: true
+                  referenceId: "PAN-1719999999999"
+                error: null
+  /aadhaar-kyc:
+    post:
+      summary: "Example dynamic endpoint (Example workflow 2) - conditional multi-vendor chain"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                aadhaar: { type: string, example: "123456789012" }
+      responses:
+        "200":
+          description: Standardized response envelope
+  /verify-document:
+    post:
+      summary: "Example dynamic endpoint (Example workflow 3) - OCR, fraud check, face match, aggregate"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                documentBase64: { type: string }
+                selfieBase64: { type: string }
+      responses:
+        "200":
+          description: Standardized response envelope
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    WorkflowConfig:
+      type: object
+      properties:
+        name: { type: string }
+        endpoint: { type: string }
+        method: { type: string, enum: [GET, POST, PUT, PATCH, DELETE] }
+        version: { type: string }
+        validation: { type: object }
+        steps: { type: array, items: { type: object } }
+        response: { type: object }
+    VendorConfig:
+      type: object
+      properties:
+        name: { type: string }
+        baseUrl: { type: string }
+        authType: { type: string, enum: [none, apiKey, bearer, basic] }
+        authConfig: { type: object }
+        timeoutMs: { type: integer }
+        retry:
+          type: object
+          properties:
+            maxAttempts: { type: integer }
+            backoffMs: { type: integer }
+            retryOn: { type: array, items: { type: integer } }

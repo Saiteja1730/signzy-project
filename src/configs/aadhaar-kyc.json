@@ -1,0 +1,63 @@
+{
+  "name": "aadhaar-kyc",
+  "endpoint": "/aadhaar-kyc",
+  "method": "POST",
+  "version": "v1",
+  "isActive": true,
+  "validation": {
+    "aadhaar": { "type": "string", "required": true, "pattern": "^[0-9]{12}$" }
+  },
+  "steps": [
+    {
+      "name": "callVendorA",
+      "type": "API_CALL",
+      "vendor": "VendorA",
+      "path": "/aadhaar/verify",
+      "method": "POST",
+      "requestMapping": { "aadhaar_number": "{{request.body.aadhaar}}" },
+      "responseMapping": {
+        "isValid": "{{response.body.status}}",
+        "name": "{{response.body.name}}"
+      },
+      "retry": { "maxAttempts": 2, "backoffMs": 300 },
+      "onError": "FAIL"
+    },
+    {
+      "name": "conditionalVendorB",
+      "type": "CONDITION",
+      "condition": "steps.callVendorA.isValid === true",
+      "then": [
+        {
+          "name": "callVendorB",
+          "type": "API_CALL",
+          "vendor": "VendorB",
+          "path": "/kyc/enrich",
+          "method": "POST",
+          "requestMapping": { "aadhaar_number": "{{request.body.aadhaar}}" },
+          "responseMapping": { "address": "{{response.body.address}}" },
+          "onError": "CONTINUE"
+        }
+      ],
+      "else": [
+        {
+          "name": "rejectEarly",
+          "type": "RETURN",
+          "response": {
+            "success": false,
+            "reason": "Aadhaar validation failed"
+          }
+        }
+      ]
+    },
+    {
+      "name": "mergeResults",
+      "type": "MERGE",
+      "sources": ["callVendorA", "callVendorB"]
+    }
+  ],
+  "response": {
+    "success": "{{steps.callVendorA.isValid}}",
+    "name": "{{steps.mergeResults.name}}",
+    "address": "{{steps.mergeResults.address}}"
+  }
+}

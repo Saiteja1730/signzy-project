@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Signzy | Low-Code Orchestrator</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@10.4.0/dist/mermaid.min.js"></script>
+</head>
+<body>
+    <!-- Navbar -->
+    <nav class="navbar">
+        <div class="logo">Signzy<span>OS</span></div>
+        <div class="nav-actions">
+            <input type="password" id="apiKeyInput" placeholder="API Key" value="demo-api-key-123" class="input-dark">
+            <a href="/api-docs" target="_blank" class="btn outline-btn">Swagger Docs</a>
+        </div>
+    </nav>
+
+    <main class="dashboard">
+        <!-- Left Panel: AI Generator (35%) -->
+        <aside class="left-panel">
+            <div class="card ai-card">
+                <div class="card-header">
+                    <h2>AI Workflow Generator</h2>
+                    <p class="subtitle">Convert natural language to ready-to-use API orchestrations</p>
+                </div>
+                <div class="card-body">
+                    <textarea id="aiPrompt" placeholder="E.g. Create an API that validates a PAN using VendorA, and if successful, fetches GST details from VendorB..."></textarea>
+                    <button id="generateBtn" class="btn primary-btn w-100">✨ Generate Workflow</button>
+                    
+                    <div class="output-container" id="outputContainer" style="display: none;">
+                        <div class="output-header flex-between">
+                            <span>Generated JSON</span>
+                            <button id="saveWorkflowBtn" class="btn success-btn small-btn">Save Workflow</button>
+                        </div>
+                        <pre><code id="aiOutput"></code></pre>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Right Panel: Workflows & Details (65%) -->
+        <section class="right-panel">
+            <!-- Active Workflows List -->
+            <div class="card workflows-card">
+                <div class="card-header flex-between">
+                    <h2>Active Workflows</h2>
+                    <button id="refreshBtn" class="btn icon-btn" title="Refresh">↻</button>
+                </div>
+                <div class="workflow-list" id="workflowList">
+                    <div class="loading-spinner">Loading workflows...</div>
+                </div>
+            </div>
+
+            <!-- Workflow Details (hidden until clicked) -->
+            <div class="card details-card" id="workflowDetails" style="display: none;">
+                <div class="card-header">
+                    <h2 id="workflowTitle">Select a workflow</h2>
+                </div>
+                
+                <div class="tabs-header">
+                    <button class="tab-btn active" data-target="testTab">Run Test</button>
+                    <button class="tab-btn" data-target="diagramTab">Workflow Diagram</button>
+                    <button class="tab-btn" data-target="configTab">Configuration</button>
+                    <button class="tab-btn" data-target="timelineTab" id="timelineBtn" disabled>Execution Timeline</button>
+                </div>
+
+                <div class="tabs-content">
+                    <!-- Test Tab -->
+                    <div id="testTab" class="tab-pane active">
+                        <div id="fileUploadContainer" style="display: none;" class="form-group">
+                            <label>Upload Document (PDF/Image)</label>
+                            <input type="file" id="documentUpload" accept="image/*,.pdf" class="file-input">
+                        </div>
+                        <div class="form-group mt-2">
+                            <label>Request Payload</label>
+                            <textarea id="testPayload" class="code-textarea"></textarea>
+                        </div>
+                        <button id="testBtn" class="btn primary-btn">▶ Run Test</button>
+                        
+                        <div class="response-area mt-4" id="responseArea" style="display: none;">
+                            <label style="display: block; margin-bottom: 8px;">Response Status: <span id="responseStatus" class="status-badge"></span> | Time: <span id="responseTime"></span></label>
+                            <pre><code id="testOutput"></code></pre>
+                        </div>
+                    </div>
+
+                    <!-- Diagram Tab -->
+                    <div id="diagramTab" class="tab-pane">
+                        <div id="workflowDiagramOutput" class="mermaid-container"></div>
+                    </div>
+
+                    <!-- Config Tab -->
+                    <div id="configTab" class="tab-pane">
+                        <pre><code id="configOutput"></code></pre>
+                    </div>
+
+                    <!-- Timeline Tab -->
+                    <div id="timelineTab" class="tab-pane">
+                        <div id="timelineOutput" class="timeline-container"></div>
+                        <h4 class="mt-4 mb-2 text-muted">Final Standardized Response</h4>
+                        <pre><code id="finalResponseOutput"></code></pre>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+    
+    <!-- Toast Notification Container -->
+    <div id="toastContainer" class="toast-container"></div>
+
+    <script src="app.js"></script>
+</body>
+</html>

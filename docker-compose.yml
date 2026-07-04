@@ -1,0 +1,33 @@
+version: "3.8"
+
+services:
+  app:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      - PORT=3000
+      - MONGO_URI=mongodb://mongo:27017/orchestration_platform
+      - JWT_SECRET=dev-secret-change-me
+      - MOCK_VENDOR_BASE_URL=http://mock-vendors:4000
+    depends_on:
+      - mongo
+      - mock-vendors
+
+  mock-vendors:
+    build: .
+    command: ["node", "src/mock-vendors/mockVendorServer.js"]
+    ports:
+      - "4000:4000"
+    environment:
+      - MOCK_VENDOR_PORT=4000
+
+  mongo:
+    image: mongo:7
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo-data:/data/db
+
+volumes:
+  mongo-data:
