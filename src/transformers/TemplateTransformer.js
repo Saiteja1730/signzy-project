@@ -1,4 +1,4 @@
-const { resolvePath } = require('../utils/expressionEvaluator');
+const { resolvePath } = require('../utils/ExpressionEvaluator');
 
 const PLACEHOLDER_REGEX = /{{\s*([\w.$]+)\s*}}/g;
 

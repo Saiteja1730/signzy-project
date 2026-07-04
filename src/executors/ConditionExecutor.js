@@ -1,5 +1,5 @@
 const StepExecutor = require('./StepExecutor');
-const { evaluateCondition } = require('../utils/expressionEvaluator');
+const { evaluateCondition } = require('../utils/ExpressionEvaluator');
 
 /**
  * Requires WorkflowEngine lazily (inside execute, not at module load) to
